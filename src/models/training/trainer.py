@@ -7,6 +7,7 @@ import pandas as pd
 from sklearn.model_selection import KFold, StratifiedKFold
 
 from src.models.training.model_registry import MODEL_REGISTRY
+from src.models.training.model_registry import apply_thread_setting
 from src.models.training.validation import validate_param_overrides
 from src.models.training.metrics import (
     compute_classification_metrics,
@@ -34,6 +35,7 @@ class ModelTrainer:
         self,
         model_registry: Dict[str, Dict[str, Any]] = MODEL_REGISTRY,
         random_state: int = 42,
+        n_jobs: Optional[int] = None,
     ):
         self.model_registry = model_registry
         self.random_state = random_state
@@ -43,6 +45,7 @@ class ModelTrainer:
         self.models_: Dict[str, Any] = {}
         self.cv_results_: Dict[str, Dict[str, Any]] = {}
         self.feature_names_: Optional[List[str]] = None
+        self.n_jobs = n_jobs
 
     # =========================================================
     # PUBLIC API
@@ -97,6 +100,7 @@ class ModelTrainer:
 
             validate_param_overrides(model_class, overrides)
             params = {**default_params, **overrides}
+            params = apply_thread_setting(params, model_class, self.n_jobs)
 
             print(f"\nTraining: {model_name}")
 
