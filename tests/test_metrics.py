@@ -81,6 +81,8 @@ def test_classification_metrics_no_exceptions_on_edge_cases():
     assert isinstance(metrics, dict)
 
 
+
+
 # =========================================================
 # TESTS — compute_regression_metrics
 # =========================================================
@@ -147,3 +149,16 @@ def test_extract_primary_metric_missing_key_returns_nan():
     name, value = extract_primary_metric("classification", metrics)
     assert name == "roc_auc"
     assert np.isnan(value)
+
+
+"""Predicting 'negative' for everything finds none of the positives."""
+   
+def test_recall_is_zero_for_all_negative_predictions():
+    
+    y_true = np.array([0] * 90 + [1] * 10)   
+    y_pred = np.zeros(100, dtype=int)        
+    y_proba = np.full(100, 0.1)             
+
+    metrics = compute_classification_metrics(y_true, y_proba, y_pred)
+
+    assert metrics["recall"] == 0
