@@ -37,7 +37,7 @@ def compute_classification_metrics(y_true, y_proba, y_pred) -> Dict[str, float]:
 
     # F1
     try:
-        metrics["f1"] = f1_score(y_true, y_pred, average=avg)
+        metrics["f1"] = f1_score(y_true, y_pred, average=avg, zero_division=0)
     except Exception:
         metrics["f1"] = np.nan
 
