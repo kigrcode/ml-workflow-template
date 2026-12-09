@@ -32,32 +32,27 @@ def compute_classification_metrics(y_true, y_proba, y_pred) -> Dict[str, float]:
             metrics["roc_auc"] = roc_auc_score(y_true, y_proba)
         else:
             metrics["roc_auc"] = roc_auc_score(y_true, y_proba, multi_class="ovr")
-    except Exception:
+    except ValueError:
         metrics["roc_auc"] = np.nan
 
     # F1
-    try:
-        metrics["f1"] = f1_score(y_true, y_pred, average=avg, zero_division=0)
-    except Exception:
-        metrics["f1"] = np.nan
+    metrics["f1"] = f1_score(y_true, y_pred, average=avg, zero_division=0)
+   
 
     # Precision
-    try:
-        metrics["precision"] = precision_score(y_true, y_pred, average=avg, zero_division=0)
-    except Exception:
-        metrics["precision"] = np.nan
+  
+    metrics["precision"] = precision_score(y_true, y_pred, average=avg, zero_division=0)
+  
 
     # Recall
-    try:
-        metrics["recall"] = recall_score(y_true, y_pred, average=avg, zero_division=0)
-    except Exception:
-        metrics["recall"] = np.nan
+
+    metrics["recall"] = recall_score(y_true, y_pred, average=avg, zero_division=0)
+
 
     # Accuracy
-    try:
-        metrics["accuracy"] = accuracy_score(y_true, y_pred)
-    except Exception:
-        metrics["accuracy"] = np.nan
+
+    metrics["accuracy"] = accuracy_score(y_true, y_pred)
+
 
     # Log loss
     try:
