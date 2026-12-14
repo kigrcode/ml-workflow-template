@@ -53,6 +53,16 @@ def prepare_data(df: pd.DataFrame, config: dict):
     TARGET = config["target"]
     DROP_COLS = config.get("drop_columns", [])
 
+    #drop duplicates if configured
+    if config.get("drop_dupes", False):
+        n_before = len(df)
+        compare_cols = [f for f in df.columns if f not in DROP_COLS]
+        df = df.drop_duplicates(subset=compare_cols).reset_index(drop=True)
+        removals = n_before - len(df)
+        print(f"{removals} instances have been dropped")
+
+
+
     X = df.drop(columns=[TARGET] + DROP_COLS)
     y = df[TARGET]
 
