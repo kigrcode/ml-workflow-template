@@ -29,3 +29,16 @@ def test_drop_dupes_does_not_modify_input_frame():
     df = _make_df()
     prepare_data(df, {"target": "target", "drop_dupes": True})
     assert len(df) == 4
+
+def test_drop_dupes_ignores_columns_that_will_be_dropped():
+    """Rows that differ only in a dropped column (e.g. an ID) are duplicates."""
+    df = pd.DataFrame({
+        "id": [1, 2, 3],
+        "a": [5, 5, 6],
+        "target": [0, 0, 1],
+    })
+    config = {"target": "target", "drop_columns": ["id"], "drop_dupes": True}
+
+    X, y = prepare_data(df, config)
+
+    assert len(X) == 2
