@@ -188,3 +188,17 @@ def apply_thread_setting(params, model_class, n_jobs):
         new_params["n_jobs"] = n_jobs
 
     return new_params
+
+def apply_seed_setting(params, model_class, random_state):
+    """Pass the config seed to the model, unless one is already set.
+
+    CatBoost calls the parameter `random_seed`; the others use `random_state`.
+    Returns a new dict and never modifies the one passed in.
+    """
+    if random_state is None:
+        return params
+
+    params = dict(params)
+    seed_name = "random_seed" if model_class.__name__.startswith("CatBoost") else "random_state"
+    params.setdefault(seed_name, random_state)
+    return params

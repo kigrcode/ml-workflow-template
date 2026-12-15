@@ -8,6 +8,7 @@ from sklearn.model_selection import KFold, StratifiedKFold
 
 from src.models.training.model_registry import MODEL_REGISTRY
 from src.models.training.model_registry import apply_thread_setting
+from src.models.training.model_registry import apply_seed_setting
 from src.models.training.validation import validate_param_overrides
 from src.models.training.metrics import (
     compute_classification_metrics,
@@ -101,6 +102,7 @@ class ModelTrainer:
             validate_param_overrides(model_class, overrides)
             params = {**default_params, **overrides}
             params = apply_thread_setting(params, model_class, self.n_jobs)
+            params = apply_seed_setting(params, model_class, self.random_state)
 
             print(f"\nTraining: {model_name}")
 

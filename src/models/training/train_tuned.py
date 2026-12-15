@@ -10,6 +10,7 @@ from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.base import BaseEstimator
 from typing import Optional
 from src.models.training.model_registry import apply_thread_setting
+from src.models.training.model_registry import apply_seed_setting
 
 # Optuna is optional — gracefully handled if not installed
 try:
@@ -90,7 +91,7 @@ def train_optuna(
     n_trials: int,
     scoring: str,
     random_state: int,
-    n_jobs: int = Optional[int] = None,
+    n_jobs: Optional[int] = None,
 ):
     """
     Tune hyperparameters using Optuna Bayesian optimisation.
@@ -106,7 +107,8 @@ def train_optuna(
 
     def objective(trial):
         params = param_space_fn(trial)
-        params = apply_thread_setting(params, model_class, n_jobs)  
+        params = apply_thread_setting(params, model_class, n_jobs)
+        params = apply_seed_setting(params, model_class, random_state)
         model = model_class(**params)
         scores = cross_val_score(
             model, X_train, y_train,
