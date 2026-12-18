@@ -110,6 +110,16 @@ XGBoost, LightGBM and CatBoost are imported conditionally. If any are not
 installed the model registry still loads and the workflow runs with whatever 
 is available.
 
+## Loader assumptions
+- `load_raw_data` reads one CSV with `pd.read_csv` and its default comma
+  separator. Semicolon- or tab-separated files need converting first.
+- Common missing-value strings ("?", "n/a" etc.) are handled automatically.
+  Dataset-specific numeric sentinels (e.g. -9) go in `na_values` in
+  `config.yaml`; the default is an empty list.
+- With `binarise_target: true`, any target value above 0 becomes class 1
+  and 0 stays class 0 (`y > 0`). Leave it false for targets that are
+  already binary.
+
 ## Usage notes
 
 ### Threshold tuning metric
