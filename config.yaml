@@ -6,7 +6,7 @@
 # =============================================================
 
 # Target variable
-target: "num"
+target: "YOUR_TARGET_COLUMN"   # name of the column to predict
 
 # Columns to drop before modelling (IDs, irrelevant columns etc.)
 drop_columns: []
@@ -19,8 +19,7 @@ drop_dupes: false
 # handled automatically by load_raw_data.
 # Only add numeric sentinels here that are valid in other datasets
 # but represent missing values in this one.
-na_values:
-  - -9
+na_values: []
 
 # Train/test split
 split:
@@ -95,7 +94,7 @@ threshold_tuning:
 
 # Target binarisation
 # Some datasets have ordinal targets that need converting to binary
-# Set to true if target values > 1 should be treated as positive class
+# Set to true if target values > 0 should be treated as positive class
 binarise_target: false
 
 # Feature type overrides

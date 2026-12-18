@@ -1,9 +1,12 @@
 # =============================================================
 # Data — never commit raw or processed data
 # =============================================================
-data/raw/
-data/interim/
-data/processed/
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
 
 # =============================================================
 # Models and artifacts — can be very large
