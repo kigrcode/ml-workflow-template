@@ -75,6 +75,10 @@ def shap_filter(
     if isinstance(shap_values, list):
         shap_values = np.abs(np.array(shap_values)).mean(axis=0)
 
+    elif np.ndim(shap_values) == 3:
+            # Newer SHAP versions: (samples, features, classes) — average over classes
+            shap_values = np.abs(shap_values).mean(axis=2)
+
     mean_shap = pd.Series(
         np.abs(shap_values).mean(axis=0),
         index=X.columns
@@ -82,6 +86,8 @@ def shap_filter(
 
     threshold_idx = int(len(mean_shap) * (percentile / 100))
     selected = mean_shap.iloc[:threshold_idx].index.tolist()
+
+    
 
     print(f"SHAP filter: {len(X.columns)} → {len(selected)} features "
           f"(top {percentile}%)")
@@ -106,8 +112,8 @@ def run_feature_selection(
     Final selection is the intersection of both
     """
     fs_config = config.get("feature_selection", {})
-    mi_percentile = fs_config.get("mi_percentile", 50)
-    shap_percentile = fs_config.get("shap_percentile", 80)
+    mi_percentile = fs_config.get("mi_percentile", 100)
+    shap_percentile = fs_config.get("shap_percentile", 100)
 
     # Stage 1 — MI filter on full feature set
     mi_selected, mi_scores = mutual_info_filter(
