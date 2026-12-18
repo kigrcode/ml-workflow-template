@@ -56,8 +56,9 @@ feature_engineering:
 
 # Feature selection
 feature_selection:
-  mi_percentile: 50
-  shap_percentile: 80
+  mi_percentile: 100       # % of features kept by the mutual-information filter;
+                           # lower it (e.g. 50) only when you have many features
+  shap_percentile: 100     # % of features kept by the SHAP filter; 100 keeps all
 
 # Baseline models
 baseline:
