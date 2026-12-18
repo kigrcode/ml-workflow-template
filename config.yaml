@@ -65,6 +65,9 @@ baseline:
   run_all: true
   cv_folds: 5
   random_state: 42
+  early_stopping: true     # boosted models use the validation fold to
+                           # stop early, which flatters their CV score;
+                           # set to false for an honest baseline
   models:
     - logistic_regression
     - random_forest_classifier

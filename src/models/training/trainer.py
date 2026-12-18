@@ -6,9 +6,7 @@ import pandas as pd
 
 from sklearn.model_selection import KFold, StratifiedKFold
 
-from src.models.training.model_registry import MODEL_REGISTRY
-from src.models.training.model_registry import apply_thread_setting
-from src.models.training.model_registry import apply_seed_setting
+from src.models.training.model_registry import MODEL_REGISTRY, apply_thread_setting, apply_seed_setting, early_stopping_setup
 from src.models.training.validation import validate_param_overrides
 from src.models.training.metrics import (
     compute_classification_metrics,
@@ -37,9 +35,11 @@ class ModelTrainer:
         model_registry: Dict[str, Dict[str, Any]] = MODEL_REGISTRY,
         random_state: int = 42,
         n_jobs: Optional[int] = None,
+        early_stopping: bool = True,
     ):
         self.model_registry = model_registry
         self.random_state = random_state
+        self.early_stopping = early_stopping
 
         self.task_: Optional[str] = None
         self.leaderboard_: Optional[pd.DataFrame] = None
@@ -229,13 +229,15 @@ class ModelTrainer:
                 X_val_cb = self._prepare_catboost_data(X_val_raw)
                 cat_features = self._get_cat_features_indices(X_train_cb)
                 model = model_class(**params)
+                _, es_fit_kwargs = early_stopping_setup(
+                    "catboost", X_val_cb, y_val, enabled=self.early_stopping
+                )
                 model.fit(
                     X_train_cb,
                     y_train,
                     cat_features=cat_features if cat_features else None,
-                    eval_set=(X_val_cb, y_val),
-                    early_stopping_rounds=50,
                     verbose=False,
+                    **es_fit_kwargs,
                 )
                 if self.task_ == "classification":
                     y_proba = model.predict_proba(X_val_cb)
@@ -255,27 +257,17 @@ class ModelTrainer:
                 X_val_trans = fold_preprocessor.transform(X_val_raw)
 
                 # Add early stopping for supported models
-                fit_params = {}
                 if self._is_xgboost_model(model_name):
-                    fit_params = {
-                        "eval_set": [(X_val_trans, y_val)],
-                        "verbose": False,
-                    }
-                    # Add early stopping to params
-                    params_with_es = {**params, "early_stopping_rounds": 50}
-                    model = model_class(**params_with_es)
+                    model_kind = "xgboost"
                 elif self._is_lightgbm_model(model_name):
-                    fit_params = {
-                        "eval_set": [(X_val_trans, y_val)],
-                        "callbacks": [
-                            __import__("lightgbm").early_stopping(50, verbose=False),
-                            __import__("lightgbm").log_evaluation(period=-1),
-                        ],
-                    }
-                    model = model_class(**params)
+                    model_kind = "lightgbm"
                 else:
-                    model = model_class(**params)
+                    model_kind = "other"
 
+                es_params, fit_params = early_stopping_setup(
+                    model_kind, X_val_trans, y_val, enabled=self.early_stopping
+                )
+                model = model_class(**{**params, **es_params})
                 model.fit(X_train_trans, y_train, **fit_params)
 
                 if self.task_ == "classification":
