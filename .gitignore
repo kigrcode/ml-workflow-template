@@ -83,3 +83,5 @@ logs/
 # =============================================================
 *.db
 optuna.log
+# CatBoost training logs
+catboost_info/

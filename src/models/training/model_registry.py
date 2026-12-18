@@ -202,3 +202,42 @@ def apply_seed_setting(params, model_class, random_state):
     seed_name = "random_seed" if model_class.__name__.startswith("CatBoost") else "random_state"
     params.setdefault(seed_name, random_state)
     return params
+
+def early_stopping_setup(model_kind, X_val, y_val, enabled=True, rounds=50):
+    """Work out what a boosted model needs in order to use early stopping.
+
+    Returns (extra_params, fit_kwargs): the first goes into the model's
+    constructor, the second into model.fit(). When disabled, or for model
+    kinds that don't support it, both are empty, so the model trains its
+    full number of trees and the scoring fold is never used to stop it.
+    """
+    if not enabled:
+        return {}, {}
+
+    if model_kind == "xgboost":
+        return (
+            {"early_stopping_rounds": rounds},
+            {"eval_set": [(X_val, y_val)], "verbose": False},
+        )
+
+    if model_kind == "lightgbm":
+        import lightgbm
+
+        return (
+            {},
+            {
+                "eval_set": [(X_val, y_val)],
+                "callbacks": [
+                    lightgbm.early_stopping(rounds, verbose=False),
+                    lightgbm.log_evaluation(period=-1),
+                ],
+            },
+        )
+
+    if model_kind == "catboost":
+        return (
+            {},
+            {"eval_set": (X_val, y_val), "early_stopping_rounds": rounds},
+        )
+
+    return {}, {}
