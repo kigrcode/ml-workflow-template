@@ -68,6 +68,9 @@ baseline:
   early_stopping: true     # boosted models use the validation fold to
                            # stop early, which flatters their CV score;
                            # set to false for an honest baseline
+  primary_metric: null     # null = default (roc_auc for classification,
+                          # rmse for regression); or any metric name,
+                          # e.g. pr_auc, f1, r2, mae, log_loss
   models:
     - logistic_regression
     - random_forest_classifier
