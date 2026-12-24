@@ -12,6 +12,8 @@ from src.models.training.metrics import (
     compute_classification_metrics,
     compute_regression_metrics,
     extract_primary_metric,
+    is_lower_better,
+    get_primary_metric_name,
 )
 
 
@@ -36,10 +38,12 @@ class ModelTrainer:
         random_state: int = 42,
         n_jobs: Optional[int] = None,
         early_stopping: bool = True,
+        primary_metric: Optional[str] = None,
     ):
         self.model_registry = model_registry
         self.random_state = random_state
         self.early_stopping = early_stopping
+        self.primary_metric = primary_metric
 
         self.task_: Optional[str] = None
         self.leaderboard_: Optional[pd.DataFrame] = None
@@ -116,13 +120,16 @@ class ModelTrainer:
                 splitter=splitter,
             )
 
-            primary_name, primary_value = extract_primary_metric(self.task_, cv_metrics)
+            primary_name, primary_value = extract_primary_metric(
+                self.task_, cv_metrics, self.primary_metric
+            )
 
             leaderboard_rows.append({
                 "model_name": model_name,
                 "primary_metric_name": primary_name,
                 "primary_metric_value": primary_value,
                 "roc_auc": cv_metrics.get("roc_auc"),
+                "pr_auc": cv_metrics.get("pr_auc"),
                 "f1": cv_metrics.get("f1"),
                 "precision": cv_metrics.get("precision"),
                 "recall": cv_metrics.get("recall"),
@@ -153,12 +160,12 @@ class ModelTrainer:
 
         # Build leaderboard
         leaderboard = pd.DataFrame(leaderboard_rows)
-        leaderboard.sort_values(
+        leaderboard = leaderboard.sort_values(
             by="primary_metric_value",
-            ascending=(self.task_ == "regression"),
-            inplace=True,
-        )
-        leaderboard.reset_index(drop=True, inplace=True)
+            ascending=is_lower_better(
+                get_primary_metric_name(self.task_, self.primary_metric)
+            ),
+        ).reset_index(drop=True)
         self.leaderboard_ = leaderboard
 
         print("\nTraining complete.")
