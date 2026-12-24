@@ -13,6 +13,7 @@ from src.models.training.metrics import (
     compute_regression_metrics,
     get_primary_metric_name,
     extract_primary_metric,
+    is_lower_better,
 )
 
 
@@ -53,7 +54,7 @@ def regression_data():
 def test_classification_metrics_returns_expected_keys(binary_classification_data):
     y_true, y_pred, y_proba = binary_classification_data
     metrics = compute_classification_metrics(y_true, y_proba, y_pred)
-    expected_keys = {"roc_auc", "f1", "precision", "recall", "accuracy", "log_loss"}
+    expected_keys = {"roc_auc", "pr_auc", "f1", "precision", "recall", "accuracy", "log_loss"}
     assert expected_keys.issubset(set(metrics.keys()))
 
 
@@ -61,6 +62,7 @@ def test_classification_metrics_perfect_predictions(binary_classification_data):
     y_true, y_pred, y_proba = binary_classification_data
     metrics = compute_classification_metrics(y_true, y_proba, y_pred)
     assert metrics["roc_auc"] == pytest.approx(1.0)
+    assert metrics["pr_auc"] == pytest.approx(1.0)
     assert metrics["accuracy"] == pytest.approx(1.0)
     assert metrics["f1"] == pytest.approx(1.0)
 
@@ -162,3 +164,20 @@ def test_recall_is_zero_for_all_negative_predictions():
     metrics = compute_classification_metrics(y_true, y_proba, y_pred)
 
     assert metrics["recall"] == 0
+
+def test_primary_metric_override():
+    assert get_primary_metric_name("classification", "pr_auc") == "pr_auc"
+
+
+def test_extract_primary_metric_with_override():
+    metrics = {"roc_auc": 0.90, "pr_auc": 0.40}
+    name, value = extract_primary_metric("classification", metrics, primary_metric="pr_auc")
+    assert name == "pr_auc"
+    assert value == pytest.approx(0.40)
+
+
+def test_is_lower_better():
+    for name in ["rmse", "mae", "log_loss"]:
+        assert is_lower_better(name)
+    for name in ["r2", "roc_auc", "pr_auc", "f1", "precision", "recall", "accuracy"]:
+        assert not is_lower_better(name)
