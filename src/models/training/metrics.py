@@ -1,4 +1,4 @@
-from typing import Dict, Tuple
+from typing import Dict, Tuple, Optional
 
 import numpy as np
 from sklearn.metrics import (
@@ -11,6 +11,7 @@ from sklearn.metrics import (
     r2_score,
     precision_score,
     recall_score,
+    average_precision_score,
 )
 
 
@@ -34,6 +35,15 @@ def compute_classification_metrics(y_true, y_proba, y_pred) -> Dict[str, float]:
             metrics["roc_auc"] = roc_auc_score(y_true, y_proba, multi_class="ovr")
     except ValueError:
         metrics["roc_auc"] = np.nan
+
+    # PR-AUC (average precision) - binary only; NaN for multiclass
+    try:
+        if y_proba.ndim == 1:
+            metrics["pr_auc"] = average_precision_score(y_true, y_proba)
+        else:
+            metrics["pr_auc"] = np.nan
+    except ValueError:
+        metrics["pr_auc"] = np.nan
 
     # F1
     metrics["f1"] = f1_score(y_true, y_pred, average=avg, zero_division=0)
@@ -85,15 +95,30 @@ def compute_regression_metrics(y_true, y_pred) -> Dict[str, float]:
     return metrics
 
 
-def get_primary_metric_name(task: str) -> str:
+def get_primary_metric_name(task: str, override: Optional[str] = None) -> str:
     if task == "classification":
-        return CLASSIFICATION_PRIMARY
+        default = CLASSIFICATION_PRIMARY
     elif task == "regression":
-        return REGRESSION_PRIMARY
+        default = REGRESSION_PRIMARY
     else:
         raise ValueError(f"Unknown task type: {task}")
+    return override if override is not None else default
 
 
-def extract_primary_metric(task: str, metrics: Dict[str, float]) -> Tuple[str, float]:
-    name = get_primary_metric_name(task)
+def extract_primary_metric(
+    task: str,
+    metrics: Dict[str, float],
+    primary_metric: Optional[str] = None,
+) -> Tuple[str, float]:
+    name = get_primary_metric_name(task, primary_metric)
     return name, metrics.get(name, np.nan)
+
+LOWER_IS_BETTER = {"rmse", "mae", "log_loss"}
+
+
+def is_lower_better(metric_name: str) -> bool:
+    """True for error-type metrics where a smaller value is better."""
+    return metric_name in LOWER_IS_BETTER
+
+
+ 

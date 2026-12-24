@@ -118,7 +118,8 @@ def train_optuna(
         )
         return scores.mean()
 
-    direction = "minimize" if "neg" in scoring else "maximize"
+    # sklearn scorers (including neg_* ones) are always higher-is-better
+    direction = "maximize"
 
     sampler = optuna.samplers.TPESampler(seed=random_state)
     study = optuna.create_study(direction=direction, sampler=sampler)
